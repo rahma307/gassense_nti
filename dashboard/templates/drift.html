@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Drift Monitoring{% endblock %}
+{% block page_title %}Drift Monitoring{% endblock %}
+{% block page_subtitle %}How sensor aging degrades model accuracy over time{% endblock %}
+
+{% block content %}
+
+{% set status = data.status.status %}
+{% set status_class = {
+  'Stable': 'badge-success',
+  'Moderate Drift': 'badge-warning',
+  'High Drift': 'badge-danger',
+  'Critical Drift': 'badge-critical',
+  'Unknown': 'badge-muted'
+} %}
+
+<div class="card" style="background: linear-gradient(120deg, #0b1120, #16224a); border: none; color: #fff;">
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+    <div>
+      <div style="font-size:12px; color:#9fd8e2; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Drift Status</div>
+      <div style="font-size:28px; font-weight:800; letter-spacing:-0.02em;">{{ status }}</div>
+      <div style="font-size:13px; color:#c4cbe0; margin-top:6px;">
+        Accuracy degraded {{ "%.1f"|format(data.status.accuracy_degradation*100) }} percentage points from early to late test batches.
+      </div>
+    </div>
+    <span class="badge {{ status_class.get(status, 'badge-muted') }}" style="font-size:13px; padding:8px 16px;">
+      <span class="badge-dot"></span>{{ status }}
+    </span>
+  </div>
+</div>
+
+<div class="section-title">Batch Performance Over Time</div>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Accuracy &amp; Macro F1 — Batches 8, 9, 10</div>
+      <div class="card-subtitle">Each batch was collected later in the 36-month deployment than the last</div>
+    </div>
+  </div>
+  {% if data.per_batch %}
+  <div class="chart-box h-280"><canvas id="driftLineChart"></canvas></div>
+  {% else %}
+  <div class="empty-state"><div class="title">No per-batch accuracy data found</div></div>
+  {% endif %}
+</div>
+
+<div class="section-title">Accuracy Degradation</div>
+<div class="card">
+  <div class="compare-vs">
+    <div class="compare-block real">
+      <div class="compare-value">{{ "%.1f"|format(data.status.early_batches_accuracy*100) if data.status.early_batches_accuracy is not none else "—" }}%</div>
+      <div class="compare-label">Early Batch Accuracy (Batch 8)</div>
+    </div>
+    <div class="compare-vs-icon">→</div>
+    <div class="compare-block naive">
+      <div class="compare-value">{{ "%.1f"|format(data.status.late_batches_accuracy*100) if data.status.late_batches_accuracy is not none else "—" }}%</div>
+      <div class="compare-label">Late Batch Accuracy (Batches 9–10)</div>
+    </div>
+  </div>
+  <div class="note-box warning" style="margin-top:16px;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+    As sensors age, their electrical response to the same gas concentration shifts (sensor drift). The model was trained on batches 1–7 and has never seen the sensor conditions present in later batches — accuracy naturally declines the further in time a batch is from training.
+  </div>
+</div>
+
+{% if data.mean_shift %}
+<div class="section-title">Mean Feature Shift by Batch</div>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Average Absolute Shift in Feature Means</div>
+      <div class="card-subtitle">Relative to the previous batch, averaged across all 128 sensor features</div>
+    </div>
+  </div>
+  <div class="chart-box h-220"><canvas id="meanShiftChart"></canvas></div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const perBatch = {{ data.per_batch|tojson }};
+if (perBatch.length) {
+  new Chart(document.getElementById('driftLineChart'), {
+    type: 'line',
+    data: {
+      labels: perBatch.map(d => 'Batch ' + d.batch),
+      datasets: [
+        { label: 'Accuracy', data: perBatch.map(d => (d.accuracy*100).toFixed(2)), borderColor: '#d1394a', backgroundColor: 'rgba(209,57,74,0.08)', fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#d1394a' },
+        { label: 'Macro F1', data: perBatch.map(d => (d.macro_f1*100).toFixed(2)), borderColor: '#2f5bea', backgroundColor: 'rgba(47,91,234,0.06)', fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#2f5bea' },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true } } },
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+    }
+  });
+}
+
+const meanShift = {{ data.mean_shift|tojson }};
+if (meanShift.length) {
+  new Chart(document.getElementById('meanShiftChart'), {
+    type: 'bar',
+    data: {
+      labels: meanShift.map(d => 'Batch ' + d.batch),
+      datasets: [{ label: 'Mean Shift', data: meanShift.map(d => d.mean_shift), backgroundColor: '#9333ea', borderRadius: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+</script>
+{% endblock %}

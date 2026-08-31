@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Model Performance{% endblock %}
+{% block page_title %}Model Performance{% endblock %}
+{% block page_subtitle %}Validation comparison, cross-validation, and final test results{% endblock %}
+
+{% block content %}
+
+<div class="section-title">Validation Comparison</div>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Model Family Comparison (Validation, batches 6–7)</div>
+      <div class="card-subtitle">All 128 features, StandardScaler — the feature set selected for the final model</div>
+    </div>
+  </div>
+  {% if data.validation_comparison %}
+  <div class="chart-box h-280"><canvas id="valCompareChart"></canvas></div>
+  <div class="table-wrap" style="margin-top:18px;">
+    <table class="data-table">
+      <thead><tr><th>Model</th><th class="numeric">Accuracy</th><th class="numeric">Macro F1</th><th class="numeric">Weighted F1</th></tr></thead>
+      <tbody>
+        {% for row in data.validation_comparison %}
+        <tr>
+          <td>{{ row.model.replace('_',' ')|title }}</td>
+          <td class="numeric">{{ "%.1f"|format(row.val_accuracy*100) }}%</td>
+          <td class="numeric">{{ "%.1f"|format(row.val_macro_f1*100) }}%</td>
+          <td class="numeric">{{ "%.1f"|format(row.val_weighted_f1*100) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="title">No validation comparison data found</div></div>
+  {% endif %}
+</div>
+
+<div class="section-title">Cross Validation (Final Model Family Selection)</div>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Leave-One-Batch-Out CV, Batches 1–7</div>
+      <div class="card-subtitle">Ensemble vs. its two component models</div>
+    </div>
+  </div>
+  {% if data.cv_comparison %}
+  <div class="chart-box h-220"><canvas id="cvChart"></canvas></div>
+  {% else %}
+  <div class="empty-state"><div class="title">No CV comparison data found</div></div>
+  {% endif %}
+</div>
+
+<div class="section-title">Final Test Metrics (Batches 8–10, evaluated once)</div>
+<div class="grid grid-4">
+  {% set tm = data.final_test_metrics.test_metrics %}
+  <div class="metric-card">
+    <div class="metric-label">Accuracy</div>
+    <div class="metric-value">{{ "%.1f"|format(tm.accuracy*100) if tm.accuracy is not none else "—" }}<span class="unit">%</span></div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Macro F1</div>
+    <div class="metric-value">{{ "%.1f"|format(tm.macro_f1*100) if tm.macro_f1 is not none else "—" }}<span class="unit">%</span></div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Weighted F1</div>
+    <div class="metric-value">{{ "%.1f"|format(tm.weighted_f1*100) if tm.weighted_f1 is not none else "—" }}<span class="unit">%</span></div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Balanced Accuracy</div>
+    <div class="metric-value">{{ "%.1f"|format(tm.balanced_accuracy*100) if tm.balanced_accuracy is not none else "—" }}<span class="unit">%</span></div>
+  </div>
+</div>
+
+<div class="section-title">Per-Class Report</div>
+<div class="card">
+  {% if data.classification_report %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Gas</th><th class="numeric">Precision</th><th class="numeric">Recall</th><th class="numeric">F1</th><th class="numeric">Support</th></tr></thead>
+      <tbody>
+        {% for gas, m in data.classification_report.items() %}
+          {% if gas not in ['accuracy', 'macro avg', 'weighted avg'] %}
+          <tr>
+            <td>{{ gas }}</td>
+            <td class="numeric">{{ "%.2f"|format(m.precision) }}</td>
+            <td class="numeric">{{ "%.2f"|format(m.recall) }}</td>
+            <td class="numeric">{{ "%.2f"|format(m['f1-score']) }}</td>
+            <td class="numeric">{{ m.support|int }}</td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+        {% if data.classification_report.get('macro avg') %}
+        <tr class="highlight-row">
+          <td>Macro Avg</td>
+          <td class="numeric">{{ "%.2f"|format(data.classification_report['macro avg'].precision) }}</td>
+          <td class="numeric">{{ "%.2f"|format(data.classification_report['macro avg'].recall) }}</td>
+          <td class="numeric">{{ "%.2f"|format(data.classification_report['macro avg']['f1-score']) }}</td>
+          <td class="numeric">{{ data.classification_report['macro avg'].support|int }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="title">No classification report found</div></div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2" style="margin-top:24px; align-items: start;">
+  <div>
+    <div class="section-title" style="margin-top:0;">Confusion Matrix</div>
+    <div class="card">
+      {% if data.confusion_matrix %}
+      <div class="table-wrap">
+        <table class="data-table" style="font-size:12px;">
+          <thead><tr><th>Actual \ Predicted</th>{% for l in data.confusion_matrix.labels %}<th class="numeric">{{ l[:4] }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in data.confusion_matrix.matrix %}
+            {% set row_idx = loop.index0 %}
+            <tr>
+              <td>{{ data.confusion_matrix.labels[row_idx] }}</td>
+              {% for val in row %}
+                <td class="numeric" style="{% if loop.index0 == row_idx %}background: var(--success-bg); font-weight:700;{% endif %}">{{ val }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><div class="title">No confusion matrix found</div></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="section-title" style="margin-top:0;">Top Feature Importance</div>
+    <div class="card">
+      {% if data.feature_importance %}
+        {% set max_imp = data.feature_importance[0].importance %}
+        {% for f in data.feature_importance %}
+        <div class="bar-row">
+          <div class="bar-label">{{ f.feature }}</div>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ (f.importance / max_imp * 100)|round(1) }}%;"></div></div>
+          <div class="bar-value">{{ "%.3f"|format(f.importance) }}</div>
+        </div>
+        {% endfor %}
+        <div class="note-box" style="margin-top:12px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          Global feature importance from the ensemble's Extra Trees sub-estimator (not per-sample / SHAP-based — see About page).
+        </div>
+      {% else %}
+      <div class="empty-state"><div class="title">No feature importance data found</div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const valData = {{ data.validation_comparison|tojson }};
+if (valData.length) {
+  new Chart(document.getElementById('valCompareChart'), {
+    type: 'bar',
+    data: {
+      labels: valData.map(d => d.model.replace(/_/g,' ')),
+      datasets: [
+        { label: 'Accuracy', data: valData.map(d => (d.val_accuracy*100).toFixed(2)), backgroundColor: '#2f5bea', borderRadius: 6 },
+        { label: 'Macro F1', data: valData.map(d => (d.val_macro_f1*100).toFixed(2)), backgroundColor: '#0ea5b7', borderRadius: 6 },
+        { label: 'Weighted F1', data: valData.map(d => (d.val_weighted_f1*100).toFixed(2)), backgroundColor: '#c7d2fe', borderRadius: 6 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true } } },
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } }
+    }
+  });
+}
+
+const cvData = {{ data.cv_comparison|tojson }};
+if (cvData.length) {
+  new Chart(document.getElementById('cvChart'), {
+    type: 'bar',
+    data: {
+      labels: cvData.map(d => d.model.replace(/_/g,' ')),
+      datasets: [
+        { label: 'CV Mean Accuracy', data: cvData.map(d => (d.cv_mean_accuracy*100).toFixed(2)), backgroundColor: '#2f5bea', borderRadius: 6, maxBarThickness: 60 },
+        { label: 'CV Mean Macro F1', data: cvData.map(d => (d.cv_mean_macro_f1*100).toFixed(2)), backgroundColor: '#0ea5b7', borderRadius: 6, maxBarThickness: 60 },
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true } } },
+      scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+    }
+  });
+}
+</script>
+{% endblock %}

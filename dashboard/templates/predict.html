@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Prediction{% endblock %}
+{% block page_title %}Prediction{% endblock %}
+{% block page_subtitle %}Classify gas type from sensor readings{% endblock %}
+
+{% block content %}
+
+<div class="pill-tabs">
+  <button class="pill-tab active" data-tab="upload">Upload CSV</button>
+  <button class="pill-tab" data-tab="manual">Manual Input</button>
+</div>
+
+<!-- ============================== Upload CSV ============================== -->
+<div class="tab-panel active" id="tab-upload">
+  <div class="grid grid-2" style="align-items:start;">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Upload Sensor CSV</div>
+          <div class="card-subtitle">128 numeric sensor feature columns required</div>
+        </div>
+      </div>
+
+      <div class="upload-dropzone" id="dropzone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M12 4 7 9M12 4l5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <div class="dz-title">Click to upload or drag &amp; drop</div>
+        <div class="dz-sub">.csv with feature_1 … feature_128 columns</div>
+      </div>
+      <input type="file" id="csvFileInput" accept=".csv" style="display:none;">
+      <div id="fileNameDisplay" class="text-muted" style="margin-top:10px; font-size:12.5px;"></div>
+
+      <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('download_template') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M12 4 7 9M12 4l5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          Download CSV Template
+        </a>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('download_example') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M12 4 7 9M12 4l5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          Download Example CSV
+        </a>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="runUploadBtn" style="margin-top:18px;" disabled>Run Prediction</button>
+    </div>
+
+    <div class="card" id="uploadSummaryCard" style="display:none;">
+      <div class="card-title">File Summary</div>
+      <div class="grid grid-2" style="margin-top:14px;">
+        <div><div class="text-muted" style="font-size:11.5px;">Rows</div><div style="font-size:20px;font-weight:700;" id="sumRows">—</div></div>
+        <div><div class="text-muted" style="font-size:11.5px;">Detected Features</div><div style="font-size:20px;font-weight:700;" id="sumFeatures">—</div></div>
+        <div><div class="text-muted" style="font-size:11.5px;">Missing Values</div><div style="font-size:20px;font-weight:700;" id="sumMissing">—</div></div>
+        <div><div class="text-muted" style="font-size:11.5px;">Infinite Values</div><div style="font-size:20px;font-weight:700;" id="sumInf">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="uploadError" style="display:none; margin-top:20px;"></div>
+  <div id="uploadLoading" style="display:none; margin-top:20px;" class="card">
+    <div class="loading-state"><div class="spinner"></div>Running prediction through the model…</div>
+  </div>
+  <div id="uploadResults" style="margin-top:20px;"></div>
+</div>
+
+<!-- ============================= Manual Input ============================= -->
+<div class="tab-panel" id="tab-manual">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Manual Sensor Input</div>
+        <div class="card-subtitle">Enter all 128 raw sensor feature values, grouped for readability</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="loadExampleBtn">Load Example Values</button>
+    </div>
+    <div id="manualGroups"><!-- populated by predict.js --></div>
+    <button class="btn btn-primary btn-block" id="runManualBtn" style="margin-top:20px;">Run Prediction</button>
+  </div>
+
+  <div id="manualError" style="display:none; margin-top:20px;"></div>
+  <div id="manualLoading" style="display:none; margin-top:20px;" class="card">
+    <div class="loading-state"><div class="spinner"></div>Running prediction through the model…</div>
+  </div>
+  <div id="manualResults" style="margin-top:20px;"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+{% endblock %}

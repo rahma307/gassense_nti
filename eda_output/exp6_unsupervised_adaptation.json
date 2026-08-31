@@ -1,0 +1,23 @@
+{
+  "strict_test_metrics": {
+    "accuracy": 0.6740498950804383,
+    "balanced_accuracy": 0.6724157439557716,
+    "macro_f1": 0.6752533999752265,
+    "weighted_f1": 0.6767933947597699,
+    "macro_precision": 0.6932915682272341,
+    "macro_recall": 0.6724157439557716,
+    "weighted_precision": 0.6948738740779952,
+    "weighted_recall": 0.6740498950804383
+  },
+  "adapted_test_metrics": {
+    "accuracy": 0.5917463278153415,
+    "balanced_accuracy": 0.5939363001297274,
+    "macro_f1": 0.5555529234677178,
+    "weighted_f1": 0.5549482378380786,
+    "macro_precision": 0.6947791285898596,
+    "macro_recall": 0.5939363001297274,
+    "weighted_precision": 0.6977758840003608,
+    "weighted_recall": 0.5917463278153415
+  },
+  "info_used_from_future_batches": "per-test-batch UNLABELED feature mean & std only (moment matching); no labels, no retraining"
+}

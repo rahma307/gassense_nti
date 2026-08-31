@@ -1,0 +1,11 @@
+{
+  "best_feature_subset": "all_128",
+  "n_best_features": 128,
+  "best_preprocessing": "StandardScaler",
+  "exp4_best_model": "extra_trees",
+  "exp4_best_cv_macro_f1": 0.8794498998291308,
+  "exp5_best_ensemble": "ET+SVM equal weight (current baseline)",
+  "exp5_best_cv_macro_f1": 0.8859176620943948,
+  "drift_instability_vs_importance_correlation": -0.0848167948817006,
+  "note": "Batches 8-10 NOT used in any of the above selections (except Experiment 6, which is explicitly disclosed and uses ONLY unlabeled future-batch feature statistics, never labels)."
+}

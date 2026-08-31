@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Drift Features{% endblock %}
+{% block page_title %}Drift Features{% endblock %}
+{% block page_subtitle %}Which sensor features shift the most between Batch 1 and Batch 10{% endblock %}
+
+{% block content %}
+
+<div class="note-box">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+  Higher JS divergence indicates a larger distribution shift between early and late batches. Computed with Jensen-Shannon divergence over each feature's histogram.
+</div>
+
+<div class="section-title">Top Drifting Features</div>
+<div class="card">
+  {% if data.top_features %}
+  <div class="chart-box h-320"><canvas id="driftFeatChart"></canvas></div>
+  {% else %}
+  <div class="empty-state"><div class="title">No drift feature data found</div><div>eda_output/top_drift_features_b1_vs_b10.csv was not available.</div></div>
+  {% endif %}
+</div>
+
+{% if data.top_features %}
+<div class="section-title">Full Ranking</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Rank</th><th>Feature</th><th class="numeric">JS Divergence</th></tr></thead>
+      <tbody>
+        {% for f in data.top_features %}
+        <tr>
+          <td>#{{ f.rank }}</td>
+          <td><span class="badge badge-brand">{{ f.feature }}</span></td>
+          <td class="numeric">{{ "%.4f"|format(f.js_divergence) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const driftFeat = {{ data.top_features|tojson }};
+if (driftFeat.length) {
+  new Chart(document.getElementById('driftFeatChart'), {
+    type: 'bar',
+    data: {
+      labels: driftFeat.map(d => d.feature),
+      datasets: [{ label: 'JS Divergence', data: driftFeat.map(d => d.js_divergence.toFixed(4)), backgroundColor: '#0ea5b7', borderRadius: 6 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true } }
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block page_title %}About &amp; Methodology{% endblock %}
+{% block page_subtitle %}The problem, the dataset, and why this project treats drift seriously{% endblock %}
+
+{% block content %}
+
+<div class="section-title" style="margin-top:0;">Problem</div>
+<div class="card">
+  <p style="margin:0 0 12px;">Metal-oxide gas sensors physically age: their electrical response to the exact same gas and concentration slowly changes over months of operation. This is called <strong>sensor drift</strong>. A classifier trained on early sensor readings can degrade badly when asked to classify readings from sensors that have aged — even though the underlying gases haven't changed at all.</p>
+  <p style="margin:0;">GasSense treats this as a first-class problem rather than an afterthought: every evaluation in this project is done on genuinely <em>future</em> batches the model never saw during training, not a random shuffle of all the data.</p>
+</div>
+
+<div class="section-title">Dataset</div>
+<div class="card">
+  <div class="grid grid-3">
+    <div>
+      <div class="text-muted" style="font-size:12px;">Source</div>
+      <div style="font-weight:700; margin-top:4px;">UCI Gas Sensor Array Drift Dataset</div>
+    </div>
+    <div>
+      <div class="text-muted" style="font-size:12px;">Sensor Features</div>
+      <div style="font-weight:700; margin-top:4px;">{{ metadata.n_features }} features (16 metal-oxide sensors × 8 statistics)</div>
+    </div>
+    <div>
+      <div class="text-muted" style="font-size:12px;">Gas Classes</div>
+      <div style="font-weight:700; margin-top:4px;">{{ metadata.classes|join(', ') }}</div>
+    </div>
+  </div>
+  <hr class="divider">
+  <p style="margin:0; font-size:13px; color:var(--text-secondary);">Measurements span 10 temporal batches collected over roughly 36 months. Batches {{ metadata.train_batches|join(', ') if metadata.train_batches else '' }} were used for training/feature-set selection, batches {{ metadata.validation_batches|join(', ') if metadata.validation_batches else '' }} for validation, and batches {{ metadata.test_batches|join(', ') if metadata.test_batches else '' }} were held out entirely for one-time final testing.</p>
+</div>
+
+<div class="section-title">Pipeline</div>
+<div class="card">
+  <div class="pipeline-flow">
+    <div class="pipeline-step">Raw Sensor Data</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">Cleaning</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">Preprocessing</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">Training</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">Validation</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">Future Batch Testing</div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">Drift Analysis</div>
+  </div>
+</div>
+
+<div class="section-title">Why Random Split Is Misleading</div>
+<div class="card">
+  <div class="compare-vs" style="margin-bottom:18px;">
+    <div class="compare-block naive">
+      <div class="compare-value">{{ "%.1f"|format(metadata.naive_random_split_demo_metrics.accuracy*100) if metadata.naive_random_split_demo_metrics else "—" }}%</div>
+      <div class="compare-label">Naive Random 80/20 Split</div>
+    </div>
+    <div class="compare-vs-icon">VS</div>
+    <div class="compare-block real">
+      <div class="compare-value">{{ "%.1f"|format(metadata.test_metrics.accuracy*100) if metadata.test_metrics else "—" }}%</div>
+      <div class="compare-label">Temporal (Future Batch) Test</div>
+    </div>
+  </div>
+  <p style="margin:0 0 10px;">A random 80/20 shuffle-split ignores <em>when</em> each measurement was taken. Because sensor conditions drift gradually, a random split lets readings from nearly the same time period end up in both the training and test sets — the model effectively gets to "peek" at conditions similar to what it will be tested on.</p>
+  <p style="margin:0;">A <strong>temporal split</strong> — training on early batches and testing on strictly later ones — is a much more honest simulation of real deployment, where the model must generalize to sensor conditions it has never encountered. That's why this project reports {{ "%.1f"|format(metadata.test_metrics.accuracy*100) if metadata.test_metrics else "the" }}% as the real, trustworthy number, not the {{ "%.1f"|format(metadata.naive_random_split_demo_metrics.accuracy*100) if metadata.naive_random_split_demo_metrics else "" }}% random-split figure.</p>
+</div>
+
+<div class="section-title">Model Explainability Note</div>
+<div class="note-box">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+  Per-prediction explanations are not SHAP-based in this build. The feature importance shown on the Model Performance page is <strong>global</strong> (from the ensemble's Extra Trees sub-estimator), not computed per individual prediction.
+</div>
+
+{% endblock %}

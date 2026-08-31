@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}EDA{% endblock %}
+{% block page_title %}Exploratory Data Analysis{% endblock %}
+{% block page_subtitle %}Cleaned dataset composition and sensor statistics{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-4">
+  <div class="metric-card">
+    <div class="metric-label">Clean Rows</div>
+    <div class="metric-value">{{ "{:,}".format(data.summary.n_rows) if data.summary.n_rows else "—" }}</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Sensor Features</div>
+    <div class="metric-value">{{ data.summary.n_features }}</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Train+Val Samples</div>
+    <div class="metric-value">{{ "{:,}".format(data.pipeline.n_trainval) if data.pipeline.n_trainval else "—" }}</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Test Samples</div>
+    <div class="metric-value">{{ "{:,}".format(data.pipeline.n_test) if data.pipeline.n_test else "—" }}</div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:24px; align-items:start;">
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Gas Distribution</div><div class="card-subtitle">Number of samples per gas class</div></div>
+    </div>
+    {% if data.summary.gas_distribution %}
+    <div class="chart-box h-280"><canvas id="gasDistChart"></canvas></div>
+    {% else %}
+    <div class="empty-state"><div class="title">No gas distribution data found</div></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Batch Distribution</div><div class="card-subtitle">Number of samples per temporal batch</div></div>
+    </div>
+    {% if data.summary.batch_distribution %}
+    <div class="chart-box h-280"><canvas id="batchDistChart"></canvas></div>
+    {% else %}
+    <div class="empty-state"><div class="title">No batch distribution data found</div></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section-title">Sensor Feature Statistics</div>
+<div class="card">
+  <div class="card-subtitle" style="margin-bottom:14px;">Descriptive statistics for the first {{ data.sensor_stats|length }} sensor features (of 128), from the cleaned dataset</div>
+  {% if data.sensor_stats %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Feature</th><th class="numeric">Count</th><th class="numeric">Mean</th><th class="numeric">Std</th><th class="numeric">Min</th><th class="numeric">Median</th><th class="numeric">Max</th></tr></thead>
+      <tbody>
+        {% for s in data.sensor_stats %}
+        <tr>
+          <td>{{ s.feature }}</td>
+          <td class="numeric">{{ s['count']|int }}</td>
+          <td class="numeric">{{ "%.2f"|format(s['mean']) }}</td>
+          <td class="numeric">{{ "%.2f"|format(s['std']) }}</td>
+          <td class="numeric">{{ "%.2f"|format(s['min']) }}</td>
+          <td class="numeric">{{ "%.2f"|format(s['50%']) }}</td>
+          <td class="numeric">{{ "%.2f"|format(s['max']) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="title">No sensor statistics found</div></div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const gasDist = {{ data.summary.gas_distribution|tojson }};
+if (gasDist.length) {
+  new Chart(document.getElementById('gasDistChart'), {
+    type: 'doughnut',
+    data: {
+      labels: gasDist.map(d => d.gas),
+      datasets: [{ data: gasDist.map(d => d.count), backgroundColor: gasDist.map(d => gasColor(d.gas)), borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true, padding: 14 } } }
+    }
+  });
+}
+
+const batchDist = {{ data.summary.batch_distribution|tojson }};
+if (batchDist.length) {
+  new Chart(document.getElementById('batchDistChart'), {
+    type: 'bar',
+    data: {
+      labels: batchDist.map(d => 'B' + d.batch),
+      datasets: [{ label: 'Samples', data: batchDist.map(d => d.count), backgroundColor: '#2f5bea', borderRadius: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+</script>
+{% endblock %}

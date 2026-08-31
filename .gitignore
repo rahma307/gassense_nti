@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.DS_Store
+*.log
+
+# Generated processed dataset
+eda_output/final_clean_data.csv
